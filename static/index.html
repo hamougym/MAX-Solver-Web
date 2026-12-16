@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAX SOLVER</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#30245e,#0b1020 65%);font-family:Cairo,sans-serif;color:white;padding:20px}
+main{max-width:600px;margin:35px auto}
+header{text-align:center;margin-bottom:28px}
+.logo{font-size:35px;font-weight:900;color:#66e6df}
+h1{font-size:30px;margin:10px 0}
+p{color:#aab5d0}
+.card{background:#171f39;border:1px solid #354365;border-radius:22px;padding:25px;box-shadow:0 15px 45px #0005}
+label{display:block;margin:17px 0 7px;font-weight:bold}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid #435174;background:#0d1429;color:white;font:inherit}
+button{width:100%;padding:15px;margin-top:22px;border:0;border-radius:13px;background:linear-gradient(90deg,#54e2dc,#a58aff);font:800 17px Cairo;color:#10152c}
+#status{margin-top:20px;padding:15px;background:#0d1429;border-radius:12px;white-space:pre-wrap;display:none}
+footer{text-align:center;color:#8491b1;font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">MAX SOLVER ⚡</div>
+<h1>منصة الحل الذكية</h1>
+<p>واجهة سهلة لمتابعة العملية الدراسية</p>
+</header>
+<section class="card">
+<h2>🚀 ابدأ الآن</h2>
+<form id="form">
+<label>اختر المادة</label>
+<select id="platform">
+<option value="js">JavaScript عربي</option>
+<option value="python">Python عربي</option>
+<option value="js_en">JavaScript لغات</option>
+<option value="py_en">Python لغات</option>
+<option value="spx">الثقافة المالية عربي</option>
+<option value="spx_en">الثقافة المالية لغات</option>
+</select>
+<label>كود الطالب</label>
+<input id="login" required placeholder="اكتب كود الطالب">
+<label>كلمة المرور</label>
+<input id="password" type="password" required placeholder="اكتب كلمة المرور">
+<button id="submit" type="submit">ابدأ الحل الآن ←</button>
+</form>
+<div id="status"></div>
+</section>
+<footer>MAX SOLVER © 2026</footer>
+</main>
+<script>
+const form=document.getElementById('form');
+const statusBox=document.getElementById('status');
+const btn=document.getElementById('submit');
+form.onsubmit=async function(e){
+e.preventDefault();
+btn.disabled=true;
+btn.textContent='جاري بدء العملية...';
+statusBox.style.display='block';
+statusBox.textContent='جاري الاتصال بالخادم...';
+try{
+const response=await fetch('/api/start',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+platform:document.getElementById('platform').value,
+login_id:document.getElementById('login').value,
+password:document.getElementById('password').value
+})
+});
+const data=await response.json();
+if(!response.ok)throw Error(data.detail||'حدث خطأ');
+document.getElementById('password').value='';
+statusBox.textContent='بدأت العملية بنجاح، جاري متابعة الحالة...';
+const timer=setInterval(async()=>{
+try{
+const r=await fetch('/api/status/'+data.task_id);
+const s=await r.json();
+statusBox.textContent=s.message||'جاري التنفيذ...';
+if(s.status!=='running'){
+clearInterval(timer);
+btn.disabled=false;
+btn.textContent='ابدأ عملية جديدة';
+if(s.report)statusBox.textContent+='\n'+JSON.stringify(s.report,null,2);
+}
+}catch(err){
+clearInterval(timer);
+statusBox.textContent='تعذر تحديث الحالة';
+btn.disabled=false;
+}
+},2000);
+}catch(err){
+statusBox.textContent=err.message;
+btn.disabled=false;
+btn.textContent='إعادة المحاولة';
+}
+};
+</script>
+</body>
+</html>
